@@ -2,17 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import jsPDF from "jspdf";
+import type { jsPDF } from "jspdf";
+
+type AnswerType = "yes" | "no";
 
 export default function TbRiskChecker() {
   const router = useRouter();
 
-  const [name, setName] = useState("");
-  const [age, setAge] = useState("");
-  const [answers, setAnswers] = useState<Record<number, "yes" | "no">>({});
+  const [name, setName] = useState<string>("");
+  const [age, setAge] = useState<string>("");
+  const [answers, setAnswers] = useState<Record<number, AnswerType>>({});
   const [risk, setRisk] = useState<number | null>(null);
 
-  const questions = [
+  const questions: string[] = [
     "Persistent cough for more than 2 weeks?",
     "Chest pain?",
     "Coughing up blood?",
@@ -29,8 +31,11 @@ export default function TbRiskChecker() {
 
   const totalQuestions = questions.length;
 
-  const handleAnswer = (index: number, value: "yes" | "no") => {
-    setAnswers((prev) => ({ ...prev, [index]: value }));
+  const handleAnswer = (index: number, value: AnswerType) => {
+    setAnswers((prev: Record<number, AnswerType>) => ({
+      ...prev,
+      [index]: value,
+    }));
   };
 
   const calculateRisk = () => {
@@ -38,6 +43,7 @@ export default function TbRiskChecker() {
       alert("Please fill all fields and answer all questions.");
       return;
     }
+
     const yesCount = Object.values(answers).filter((v) => v === "yes").length;
     setRisk(Math.round((yesCount / totalQuestions) * 100));
   };
@@ -45,9 +51,22 @@ export default function TbRiskChecker() {
   const downloadPDF = async () => {
     if (risk === null) return;
 
-    const doc = new jsPDF();
+    const { default: jsPDFModule } = await import("jspdf");
     const autoTableModule = await import("jspdf-autotable");
-    const autoTable = (autoTableModule as any).default;
+
+    // Fixed typing for autoTable
+    const autoTable: (
+      doc: jsPDF,
+      options: {
+        startY: number;
+        head: (string | number)[][];
+        body: (string | number)[][];
+        styles?: Record<string, unknown>;
+        headStyles?: Record<string, unknown>;
+      }
+    ) => void = autoTableModule.default;
+
+    const doc = new jsPDFModule();
 
     doc.setFontSize(20);
     doc.setTextColor(10, 30, 100);
@@ -58,7 +77,7 @@ export default function TbRiskChecker() {
     doc.text(`Age: ${age}`, 14, 36);
     doc.text(`Risk: ${risk}%`, 14, 42);
 
-    const tableData = questions.map((q, i) => [
+    const tableData: (string | number)[][] = questions.map((q, i) => [
       i + 1,
       q,
       answers[i] ?? "N/A",
@@ -69,11 +88,7 @@ export default function TbRiskChecker() {
       head: [["#", "Question", "Answer"]],
       body: tableData,
       styles: { fillColor: [240, 240, 255], textColor: [20, 20, 60] },
-      headStyles: {
-        fillColor: [100, 149, 237],
-        textColor: 255,
-        fontStyle: "bold",
-      },
+      headStyles: { fillColor: [100, 149, 237], textColor: 255, fontStyle: "bold" },
     });
 
     doc.save("TB_Risk_Report.pdf");
