@@ -9,7 +9,7 @@ export default function TbRiskChecker() {
 
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
-  const [answers, setAnswers] = useState({});
+  const [answers, setAnswers] = useState<Record<number, "yes" | "no">>({});
   const [risk, setRisk] = useState<number | null>(null);
 
   const questions = [
@@ -29,7 +29,7 @@ export default function TbRiskChecker() {
 
   const totalQuestions = questions.length;
 
-  const handleAnswer = (index: number, value: string) => {
+  const handleAnswer = (index: number, value: "yes" | "no") => {
     setAnswers((prev) => ({ ...prev, [index]: value }));
   };
 
@@ -58,13 +58,22 @@ export default function TbRiskChecker() {
     doc.text(`Age: ${age}`, 14, 36);
     doc.text(`Risk: ${risk}%`, 14, 42);
 
-    const tableData = questions.map((q, i) => [i + 1, q, answers[i]]);
+    const tableData = questions.map((q, i) => [
+      i + 1,
+      q,
+      answers[i] ?? "N/A",
+    ]);
+
     autoTable(doc, {
       startY: 50,
       head: [["#", "Question", "Answer"]],
       body: tableData,
       styles: { fillColor: [240, 240, 255], textColor: [20, 20, 60] },
-      headStyles: { fillColor: [100, 149, 237], textColor: 255, fontStyle: "bold" },
+      headStyles: {
+        fillColor: [100, 149, 237],
+        textColor: 255,
+        fontStyle: "bold",
+      },
     });
 
     doc.save("TB_Risk_Report.pdf");
@@ -73,7 +82,9 @@ export default function TbRiskChecker() {
   return (
     <div className="min-h-screen pt-32 px-6 flex justify-center bg-gradient-to-br from-blue-50 via-white to-blue-100">
       <div className="max-w-3xl w-full p-8 rounded-3xl shadow-2xl backdrop-blur-xl bg-white/50 border border-white/30">
-        <h1 className="text-4xl font-bold text-blue-700 text-center mb-6">TB Risk Assessment</h1>
+        <h1 className="text-4xl font-bold text-blue-700 text-center mb-6">
+          TB Risk Assessment
+        </h1>
 
         <input
           type="text"
@@ -92,7 +103,10 @@ export default function TbRiskChecker() {
 
         <div className="space-y-6">
           {questions.map((q, index) => (
-            <div key={index} className="p-5 rounded-2xl bg-white/60 border backdrop-blur-lg shadow">
+            <div
+              key={index}
+              className="p-5 rounded-2xl bg-white/60 border backdrop-blur-lg shadow"
+            >
               <p className="font-semibold text-gray-900 mb-3">{q}</p>
               <div className="flex justify-center gap-4">
                 <button
@@ -148,7 +162,9 @@ export default function TbRiskChecker() {
         </div>
 
         {risk !== null && (
-          <h2 className="mt-6 text-2xl font-bold text-center text-blue-700">Your TB Risk: {risk}%</h2>
+          <h2 className="mt-6 text-2xl font-bold text-center text-blue-700">
+            Your TB Risk: {risk}%
+          </h2>
         )}
       </div>
     </div>
